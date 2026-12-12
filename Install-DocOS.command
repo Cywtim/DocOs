@@ -1,0 +1,34 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+src="$(pwd -P)"
+dst="$HOME/Documents/DocOs"
+skill="${CODEX_HOME:-$HOME/.codex}/skills/docos"
+bin="$HOME/.local/bin/docos"
+fail() { echo "$1" >&2; exit 1; }
+for pair in "$skill" "$bin"; do
+  if [[ -e "$pair" || -L "$pair" ]]; then
+    expected="$dst/skills/docos"
+    [[ "$pair" == "$bin" ]] && expected="$expected/scripts/docos.py"
+    [[ -L "$pair" && "$(readlink "$pair")" == "$expected" ]] || fail "已有其他安装，保留原样 $pair"
+  fi
+done
+if [[ "$src" != "$dst" ]]; then
+  [[ ! -L "$dst" ]] || fail "目标为符号链接，停止"
+  if [[ -e "$dst/.docos-release" ]]; then
+    [[ "$(git -C "$dst" rev-parse HEAD)" == "$(git rev-parse HEAD)" ]] || fail "目标已有其他版本，停止"
+  else
+    mkdir -p "$dst"
+    [[ -z "$(ls -A "$dst")" ]] || fail "目标目录非空，停止以保护已有文件 $dst"
+    git clone --no-local --quiet "$src" "$dst"
+    git -C "$dst" remote remove origin
+  fi
+fi
+cd "$dst"
+python3 -m unittest discover -s tests
+mkdir -p "$(dirname "$skill")" "$(dirname "$bin")"
+[[ -L "$skill" ]] || ln -s "$dst/skills/docos" "$skill"
+[[ -L "$bin" ]] || ln -s "$dst/skills/docos/scripts/docos.py" "$bin"
+"$bin" --version
+echo "DocOS 已安装至 $dst"
+echo "打开新对话，输入 \$docos 查看使用方法。"

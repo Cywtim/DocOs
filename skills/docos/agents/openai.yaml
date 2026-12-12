@@ -1,0 +1,4 @@
+interface:
+  display_name: "DocOS"
+  short_description: "管理独立文档空间，恢复项目上下文，临时连接或断开指定仓库"
+  default_prompt: "请用 $docos 检查当前项目的文档状态，汇总目标、约束和下一步，只读不修改。"
