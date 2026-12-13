@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .DS_Store
 .venv/
+
+/.docos/
+
+/DocOSNotes/Records/2026-12-12-DocOS.md

@@ -14,6 +14,7 @@ for pair in "$skill" "$bin"; do
   fi
 done
 if [[ "$src" != "$dst" ]]; then
+  [[ "$(git show HEAD:.docos-release)" == "$(cat .docos-release)" ]] || fail "源码版本尚未提交，请从已提交的版本安装"
   [[ ! -L "$dst" ]] || fail "目标为符号链接，停止"
   if [[ -e "$dst/.docos-release" ]]; then
     [[ "$(git -C "$dst" rev-parse HEAD)" == "$(git rev-parse HEAD)" ]] || fail "目标已有其他版本，停止"
@@ -26,8 +27,8 @@ if [[ "$src" != "$dst" ]]; then
 fi
 cd "$dst"
 python3 -m unittest discover -s tests
-mkdir -p "$(dirname "$skill")" "$(dirname "$bin")"
-[[ -L "$skill" ]] || ln -s "$dst/skills/docos" "$skill"
+mkdir -p "$(dirname "$bin")"
+python3 skills/docos/scripts/docos.py adapter install codex --mode symlink
 [[ -L "$bin" ]] || ln -s "$dst/skills/docos/scripts/docos.py" "$bin"
 "$bin" --version
 echo "DocOS 已安装至 $dst"

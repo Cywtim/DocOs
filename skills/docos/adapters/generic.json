@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "generic",
+  "commands": [],
+  "home_env": "DOCOS_GENERIC_HOME",
+  "default_home": null,
+  "strategy": "copy",
+  "protocol": "agent-skills",
+  "requires": [
+    "read_skill",
+    "run_python"
+  ]
+}

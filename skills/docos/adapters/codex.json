@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "codex",
+  "commands": [
+    "codex"
+  ],
+  "home_env": "CODEX_HOME",
+  "default_home": "~/.codex",
+  "strategy": "symlink",
+  "protocol": "agent-skills",
+  "requires": [
+    "read_skill",
+    "run_python"
+  ]
+}

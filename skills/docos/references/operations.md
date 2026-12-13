@@ -1,8 +1,69 @@
-# DocOS 0.1 CLI
+# DocOS 0.4.1 CLI
 
 Here `D` means the absolute executable path to scripts/docos.py. Paths are explicit. All commands return JSON. Error exit 2, doctor findings exit 1. No network or background process. Set DOCOS_HOME for a separate local registry, otherwise ~/.docos is used.
 
-## Projects
+## Consistency checks added in 0.4.1
+
+    D status --project NAME
+    D doctor --governance --project NAME
+    D status --path PATH
+
+Read summaries from cached observations. Exit 1 indicates findings or incomplete data. Check damaged, incomplete, unavailable_roots, orphan_records, review_required and stale_proposals. Do not write governance decisions until damaged records are restored. Use review --refresh with authorized sources after reconnecting. Only recorded changes advance generation. Keep .docos/observations with the project. Review tokens from 0.4.0 may need revalidation.
+
+## Governance added in 0.4.0
+
+Use --project P below or replace it with --path PATH for embedded notes. Adding indexed sources requires an external project. NOTE, A, B and REV come from context results (meta.id and revision). ID is a governance record ID. TOKEN comes from review items.
+
+    D evidence add --project P NOTE ROOT:PATH --author WHO --reason WHY
+    D evidence list --project P [--note NOTE] [--refresh]
+    D relate --project P A supports B --author WHO --reason WHY
+    D relations --project P [--history]
+    D impact --project P NOTE
+    D review --project P [--refresh] [--history] [--limit 10]
+    D reviewed --project P NOTE TOKEN --author WHO --reason WHY
+    D retract --project P ID --author WHO --reason WHY
+    D propose --project P NOTE DRAFT --base-revision REV --author WHO --reason WHY [--field body] [--priority high] [--source ROOT:PATH]
+    D proposals list --project P [--history] [--limit 10]
+    D proposals show --project P ID
+    D proposals reject --project P ID --author WHO --reason WHY
+
+Evidence add supports --observed-at, --valid-from and --valid-until (ISO 8601 with offset). Relations are supports, contradicts, constrains, supersedes, depends_on, derived_from, references and responds_to. Only direct dependencies trigger review. Impact reports indirect dependencies separately. Reviews use cached metadata unless explicitly refreshed. Reviewed rechecks indexed sources before recording the decision. A review never edits evidence or formal notes. Retract only applies to independent evidence and relations. Drafts are grouped by note and field, not merged. Conflicts indicate a changed or missing base. Decisions are declarations, not authenticated permissions. Back up .docos/governance with the project.
+
+## Harness adapters
+
+    D adapter list
+    D adapter detect [NAME]
+    D adapter doctor [NAME]
+    D adapter verify NAME
+    D adapter install NAME [--mode copy|symlink]
+    D adapter update NAME
+    D adapter update --all
+    D adapter uninstall NAME
+
+Use the original CLI for mutations. Only change named entries on request. Local checks cannot verify discovery or permissions inside a harness. Report conflicts and preserve modified copies. Exit 1 indicates adapter findings or failed operations. Inspect each result for batch operations.
+
+## External projects
+
+    D attach PATH --name NAME [--as main]
+    D create NAME --virtual
+    D root add NAME PATH --as ALIAS [--exclude GLOB] [--max-depth N]
+    D root list NAME
+    D scan NAME --dry-run [--root ALIAS]
+    D index NAME --level 1 [--root ALIAS]
+    D diff NAME [--root ALIAS]
+    D refresh NAME [--root ALIAS]
+    D context --project NAME [--cached]
+    D search QUERY --project NAME
+    D capture --project NAME judgment TITLE BODY --source ALIAS:RELATIVE_PATH
+    D root rebind NAME ALIAS PATH
+    D root remove NAME ALIAS
+    D detach NAME
+
+Use absolute paths or shell-expanded paths. Attach creates and registers an external project. Index opts selected bindings into refresh. Only index metadata, never follow child symlinks. Scan previews changes without opting in. Context refreshes indexed roots unless cached. Workspace and search use cached file lists. Inspect sources, last_success, file_matches, files and source_status alongside note results. Unavailable roots retain prior snapshots. Rebinding a different filesystem identity requires fresh indexing. Detach removes bindings while retaining the vault. Use doctor --project NAME for note checks.
+
+Scans time out per root after 60 seconds by default (DOCOS_SCAN_TIMEOUT, seconds). Treat unavailable or damaged indexes as uncertain. Report recovered_backup when a damaged cache was rebuilt. If a previously populated root appears empty, verify the mount and actual deletion before confirming with index NAME --root ALIAS. Do not accept an empty remote root automatically.
+
+## Embedded projects
 
     D init PATH [--existing] [--profile minimal|software|research|knowledge|personal]
     D register ALIAS PATH

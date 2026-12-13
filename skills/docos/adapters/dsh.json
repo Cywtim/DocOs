@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "dsh",
+  "commands": [
+    "dsh"
+  ],
+  "home_env": "DSH_HOME",
+  "default_home": "~/.dsh",
+  "strategy": "copy",
+  "protocol": "agent-skills",
+  "requires": [
+    "read_skill",
+    "run_python"
+  ]
+}

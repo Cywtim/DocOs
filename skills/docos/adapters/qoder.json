@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "name": "qoder",
+  "commands": [
+    "qodercli",
+    "qoder"
+  ],
+  "home_env": null,
+  "default_home": "~/.qoder",
+  "strategy": "copy",
+  "protocol": "agent-skills",
+  "requires": [
+    "read_skill",
+    "run_python"
+  ]
+}

@@ -1,0 +1,36 @@
+#!/bin/sh
+# Preserve caller-provided proxy policy. Only Qoder receives these exports.
+set -eu
+http=${HTTP_PROXY:-${http_proxy:-}}
+https=${HTTPS_PROXY:-${https_proxy:-}}
+source=environment
+if [ -z "$http$https" ]; then
+    if [ -n "${ALL_PROXY:-${all_proxy:-}}" ] || [ -n "${CODEX_THREAD_ID:-}" ]; then
+        echo 'Missing HTTP_PROXY/HTTPS_PROXY in managed or proxied environment.' >&2
+        exit 1
+    fi
+    source=macOS
+    config=$(/usr/sbin/scutil --proxy)
+    loopback_proxy() {
+        printf '%s\n' "$config" | awk -v key="$1" '
+            $1==key"Enable" {enabled=$3}
+            $1==key"Proxy" {host=$3}
+            $1==key"Port" {port=$3}
+            END { if (enabled==1 && host=="127.0.0.1" && port ~ /^[0-9]+$/ && port>0 && port<=65535)
+                    print "http://" host ":" port }'
+    }
+    http=$(loopback_proxy HTTP)
+    https=$(loopback_proxy HTTPS)
+    if [ -z "$http" ] || [ -z "$https" ]; then
+        echo 'No enabled local HTTP and HTTPS proxies. Qoder was not started.' >&2
+        exit 1
+    fi
+fi
+http=${http:-$https}
+https=${https:-$http}
+export HTTP_PROXY="$http" http_proxy="$http" HTTPS_PROXY="$https" https_proxy="$https"
+if [ "${1:-}" = --check-proxy ]; then
+    echo "Proxy source: $source. HTTP_PROXY and HTTPS_PROXY set. Qoder CLI version:"
+    exec qoderclicn --version
+fi
+exec qoderclicn "$@"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DocOS 0.1.0. Local, argument-scoped operations. No background services."""
+"""DocOS 0.4.1. Local, argument-scoped operations. No background services."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -15,7 +15,13 @@ import time
 from typing import Protocol
 from uuid import uuid4
 
-VERSION = "0.1.0"
+sys.dont_write_bytecode = True
+import docos_external as external
+import docos_governance as governance
+import docos_observations as observations
+import sqlite3
+
+VERSION = "0.4.1"
 SCHEMA = 1
 KINDS = ("intention", "fact", "judgment", "constraint", "action", "composite")
 FOLDERS = {
@@ -173,6 +179,8 @@ def sources(a):
         require(time.time() < cfg["expires"], "expired workspace")
         for key, entry in cfg["projects"].items():
             yield key, member(key, entry)
+    elif a.project:
+        yield a.project, member(a.project, registry()["projects"][a.project])
     else:
         yield "local", project(a.path or ".")
 
@@ -243,6 +251,14 @@ def write(a):
                 status="active",
                 created=datetime.now(timezone.utc).isoformat(),
             )
+            if a.source:
+                require(conf.get("external") and a.project, "use --project with external sources")
+                core = sys.modules[__name__]
+                m["sources"] = external.references(core, root, a.source)
+                version = observations.notes(core, root, {key: dict(meta=m, body=a.body + "\n")}, [key], True)
+                for ref in m["sources"]:
+                    ref["claim_version"] = version[key]
+                    ref["claim"] = observations.claim(core, m, a.body + "\n")
             atomic(p, render(m, a.body + "\n"), True)
         else:
             d = docs[a.id]
@@ -330,6 +346,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--version", action="version", version=VERSION)
     subs = p.add_subparsers(dest="command", required=True)
+    if len(sys.argv) == 1 or sys.argv[1] in ("adapter", "-h", "--help"):
+        sys.dont_write_bytecode = True
+        import docos_adapters
+        docos_adapters.register(subs)
+    external.arguments(subs)
+    governance.arguments(subs)
     s = subs.add_parser("init")
     s.add_argument("path")
     s.add_argument("--profile", choices=FOLDERS, default="minimal")
@@ -348,8 +370,10 @@ def main():
             s.add_argument("project")
     for cmd in ("capture", "archive", "link", "restore"):
         s = subs.add_parser(cmd)
-        s.add_argument("path")
+        s.add_argument("path", nargs="?")
+        s.add_argument("--project")
         if cmd == "capture":
+            s.add_argument("--source", action="append", default=[])
             s.add_argument("kind", choices=KINDS)
             s.add_argument("title")
             s.add_argument("body")
@@ -367,16 +391,53 @@ def main():
         scope = s.add_mutually_exclusive_group()
         scope.add_argument("--path")
         scope.add_argument("--workspace")
+        scope.add_argument("--project")
+        if cmd == "doctor":
+            s.add_argument("--governance", action="store_true")
+        if cmd == "context":
+            s.add_argument("--cached", action="store_true")
         if cmd != "doctor":
             s.add_argument("query", nargs="?" if cmd == "context" else None, default="")
             s.add_argument("--history", action="store_true")
             s.add_argument("--limit", type=int, default=10)
             s.add_argument("--budget", type=int, default=6000)
     a = p.parse_args()
-    if a.command in ("register", "workspace") or getattr(a, "workspace", None):
+    core = sys.modules[__name__]
+    if a.command in ("capture", "link", "archive", "restore"):
+        require(bool(a.path) != bool(a.project), "provide a path or --project")
+    if getattr(a, "governance", False):
+        require(not a.workspace, "governance doctor requires a single project")
+        a.path = a.path or (None if a.project else ".")
+        a.command = "status"
+    if a.command in governance.COMMANDS:
+        if a.project:
+            with lock(plain(HOME)):
+                result = governance.run(core, a)
+        else:
+            result = governance.run(core, a)
+    elif a.command in external.COMMANDS:
+        if hasattr(a, "source"):
+            external.check_layout(core, a.source)
         plain(HOME).mkdir(mode=0o700, parents=True, exist_ok=True)
         with lock(HOME):
-            result = {"register": register, "workspace": workspace}.get(a.command, query)(a)
+            result = external.run(core, a)
+    elif a.command == "adapter":
+        if a.op in ("install", "update", "uninstall"):
+            plain(HOME).mkdir(mode=0o700, parents=True, exist_ok=True)
+            with lock(HOME):
+                result = docos_adapters.run(a, VERSION)
+        else:
+            result = docos_adapters.run(a, VERSION)
+    elif a.command in ("register", "workspace") or getattr(a, "workspace", None) or getattr(a, "project", None):
+        plain(HOME).mkdir(mode=0o700, parents=True, exist_ok=True)
+        with lock(HOME):
+            if a.command in ("capture", "archive", "link", "restore"):
+                a.path = member(a.project, registry()["projects"][a.project])[0]
+                result = write(a)
+            else:
+                result = {"register": register, "workspace": workspace}.get(a.command, query)(a)
+                if a.command in ("search", "context"):
+                    result = external.enrich(core, a, result)
     elif a.command in ("search", "context", "doctor"):
         result = query(a)
     elif a.command == "init":
@@ -390,6 +451,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError, sqlite3.Error) as exc:
         print(encode({"error": str(exc)}), file=sys.stderr)
         sys.exit(2)
