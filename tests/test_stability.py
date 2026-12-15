@@ -105,3 +105,18 @@ class Stability(unittest.TestCase):
         self.assertEqual(len(r["files"]), 1)
         self.assertEqual(r["results"][0]["source_status"], ["cached"])
         self.assertEqual(self.cmd("search", "MAIN:", "--project", "P")["file_matches"], 5)
+
+    def test_lock_timeout_and_retry(self):
+        import fcntl
+        env = dict(self.env, DOCOS_LOCK_TIMEOUT="0.05")
+        for directory in [Path(env["DOCOS_HOME"]), self.db.parent]:
+            with (directory / "lock").open("a") as held:
+                fcntl.flock(held, fcntl.LOCK_EX)
+                error = self.cmd("status", "--project", "P", env=env, rc=2)
+                self.assertIn("lock timeout", error["error"])
+                self.assertIn(str(directory), error["error"])
+            self.assertTrue(self.cmd("status", "--project", "P", env=env)["ok"])
+        for value in ["nan", "-1", "inf", "bad"]:
+            error = self.cmd("status", "--project", "P", rc=2,
+                             env=dict(env, DOCOS_LOCK_TIMEOUT=value))
+            self.assertIn("DOCOS_LOCK_TIMEOUT", error["error"])

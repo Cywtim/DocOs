@@ -357,7 +357,12 @@ def sync(core, root, mode, alias=None, selection=None):
         finally:
             if state is not None:
                 if writing:
-                    observations.finish(core, root, state, report, entries.get(key, {}))
+                    try:
+                        observations.finish(core, root, state, report, entries.get(key, {}))
+                    except (OSError, ValueError, RuntimeError) as exc:
+                        # The durable checking marker remains until a successful retry.
+                        state.update(availability="checking")
+                        report.update(state="unavailable", error=str(exc))
                 observations.annotate(state, report)
     return reports, entries
 

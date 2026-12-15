@@ -13,8 +13,11 @@ for pair in "$skill" "$bin"; do
     [[ -L "$pair" && "$(readlink "$pair")" == "$expected" ]] || fail "已有其他安装，保留原样 $pair"
   fi
 done
+version="$(cat .docos-release)"
+[[ "$(python3 skills/docos/scripts/docos.py --version)" == "$version" ]] || fail "当前 CLI 与版本文件不一致"
 if [[ "$src" != "$dst" ]]; then
   [[ "$(git show HEAD:.docos-release)" == "$(cat .docos-release)" ]] || fail "源码版本尚未提交，请从已提交的版本安装"
+  git diff --quiet HEAD -- skills/docos Install-DocOS.command tests || fail "程序或测试尚未提交，请从干净的版本安装"
   [[ ! -L "$dst" ]] || fail "目标为符号链接，停止"
   if [[ -e "$dst/.docos-release" ]]; then
     [[ "$(git -C "$dst" rev-parse HEAD)" == "$(git rev-parse HEAD)" ]] || fail "目标已有其他版本，停止"
@@ -26,6 +29,7 @@ if [[ "$src" != "$dst" ]]; then
   fi
 fi
 cd "$dst"
+[[ "$(cat .docos-release)" == "$version" && "$(python3 skills/docos/scripts/docos.py --version)" == "$version" ]] || fail "安装目标版本不一致"
 python3 -m unittest discover -s tests
 mkdir -p "$(dirname "$bin")"
 python3 skills/docos/scripts/docos.py adapter install codex --mode symlink

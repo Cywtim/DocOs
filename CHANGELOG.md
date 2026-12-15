@@ -1,5 +1,33 @@
 # DocOS 更新记录
 
+## 0.4.5 · 2026-12-15
+
+- 动态评估历史批准的适用性，严格检查纳入需重审的有效审批记录。旧审批缺失依赖指纹时需重新核验。
+- 新增 proposals diff / approve --supersede 与 decisions archive。原始审批保留，同一决定不能重复替代。
+- 审批令牌绑定上游依赖指纹。单跳复查不变，批量确认前再次核对笔记和来源。外部来源仍只读取元数据。
+
+## 0.4.4 · 2026-12-15
+
+- 新增 proposals diff、proposals approve 和 decisions list。保存提交时的字段值和审批时的证据快照。同一笔记、字段和基线仅允许一份批准，正式笔记保持原样。
+- review --summary 显示可确认与受阻数。reviewed --also 逐项核验后记录一个批次。status 和 proposals list 报告七天积压变化。
+- 笔记仍采用 schema 1。批准和批量确认引入新的治理记录类型，旧版治理客户端会提示记录不完整，需升级后使用。
+
+## 0.4.3 · 2026-12-14
+
+- status 与 doctor --governance 新增 --strict。默认退出码保持兼容，新增 integrity、attention_required 与 attention_reasons。
+- 证据与治理摘要说明元数据验证范围。DOCOS_LOCK_TIMEOUT 控制单次锁等待，默认 60 秒。
+- 安装时核对 CLI 与版本文件。加入 macOS、Linux 的 Python 3.9 与最新稳定版安装测试配置。统一操作指南入口。
+
+- 支持撤回内嵌证据，按来源快照识别绑定。替代前刷新并检查同一笔记的新证据。
+- evidence list --history 显示撤回与替代记录。历史项退出当前复查与健康统计。
+- 内嵌 ID 及相关复查令牌可能变化。旧客户端无法解释内嵌撤回。
+
+## 0.4.2 · 2026-12-13
+
+- 证据列表新增 health_issues 和笔记级 review_status。人工确认后仍报告证据异常。
+- status 和 doctor --governance 新增 evidence_health 分类与 unhealthy_evidence 去重总数。有异常证据时退出码为 1。
+- 隔离单个来源的观测历史写入失败。补充备份恢复、检查中断、多目录与交叉异常测试。保持 schema 1。
+
 ## 0.4.1 · 2026-12-13
 
 - 新增 `status` 和 `doctor --governance`。显示孤立记录、损坏、来源可用性、提案积压和复查数量。

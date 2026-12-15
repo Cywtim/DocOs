@@ -7,8 +7,18 @@ description: Manage a local DocOS document space. Use for explicit DocOS setup, 
 
 Use the bundled `scripts/docos.py` with Python 3.9+ on macOS/Linux. Resolve the script relative to this skill, not the user's current repository. See [operations](references/operations.md) for commands and recovery. Return the user's language.
 
-## Governance in 0.4.1
+## Governance in 0.4.5
 
+- Check lifecycle and validity before relying on a historical approval. Only active/current passes the present metadata and dependency checks. Inspect decisions list assessment and strict status. Resolve upstream_blockers first. Never infer permission to replace or archive a decision.
+- For an explicitly requested replacement, use the same --supersede OLD_DECISION_ID with proposals diff and approve on a new proposal. Review a fresh token after any change. Old approvals without dependency fingerprints require human re-evaluation. An archive records retirement, never application.
+
+- For approval requests, present proposals diff, source status, blockers and impact first. Only record an explicit human decision on the exact reviewed proposal and token. Never approve on the basis of a model suggestion alone. A changed token requires fresh review. Approved means recorded, never applied. Verify with decisions list. Treat snapshots as potentially sensitive.
+- For review batches use review --summary, then reviewed with explicit note/token pairs via --also. Confirm only individually authorized items with a shared reason. Inspect review --history afterwards. Report seven-day backlog changes separately from group counts.
+
+- Inspect attention_required and attention_reasons even on success. Use status --strict or doctor --governance --strict for checks that must fail on pending reviews, proposal conflicts or stale proposal sources. On lock timeout retry later without removing lock files.
+
+- Use evidence list for active bindings and --history for past decisions. Obtain current IDs before an explicitly requested retraction or replacement. Supersede refreshes authorized indexed roots. Original note metadata still shows historical sources.
+- Report unhealthy_evidence separately from review_required. Use evidence list to inspect health_issues and note-level review_status. A reviewed note may still have missing or expired evidence. Preserve JSON findings on exit 1.
 - Start a project health check with status or doctor --governance for a single project. Keep plain doctor for note-only checks. Report incomplete lists, corrupted records, orphan links, unavailable sources and proposals with review_required even when pending. Never interpret unreadable records as rejected or absent. Preserve the observations directory with governance history.
 - On upgrade use review --refresh only for authorized roots before making a new review decision. Distinguish source availability, last successful scan, claim changes and proposal workflow status. Cached views cannot clear a known outage. Repeated metadata after an observed change may require a new review.
 

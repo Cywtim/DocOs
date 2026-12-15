@@ -1,6 +1,35 @@
-# DocOS 0.4.1 CLI
+# DocOS 0.4.5 CLI
 
 Here `D` means the absolute executable path to scripts/docos.py. Paths are explicit. All commands return JSON. Error exit 2, doctor findings exit 1. No network or background process. Set DOCOS_HOME for a separate local registry, otherwise ~/.docos is used.
+
+## Decision integrity in 0.4.5
+
+    D proposals diff --project P NEW_ID --supersede OLD_DECISION_ID --refresh
+    D proposals approve --project P NEW_ID --supersede OLD_DECISION_ID --token TOKEN --author WHO --reason WHY
+    D decisions archive --project P OLD_DECISION_ID --author WHO --reason WHY
+
+Use decisions list assessment keyed by decision ID. Check lifecycle first. Archived and superseded decisions are historical only. Active approvals can be current, stale, invalidated, unknown or legacy_unverified. All except current require attention and fail strict checks. Refresh authorized sources before drawing conclusions. Source verification remains metadata-only. Recheck upstream blockers and request a new diff after review. Approval tokens bind the dependency fingerprint and the chosen predecessor. Never assume a historical approval remains applicable. Batch confirmation rechecks all supplied tokens before writing. Other editors can still race the final check.
+
+## Approval and review in 0.4.4
+
+    D proposals diff --project P ID [--refresh]
+    D proposals approve --project P ID --token TOKEN --author WHO --reason WHY
+    D decisions list --project P [--note NOTE] [--proposal ID] [--limit 50]
+    D review --project P --summary
+    D reviewed --project P NOTE TOKEN --also NOTE2 TOKEN2 --author WHO --reason WHY
+
+Read blockers before approving. A missing legacy baseline cannot be reconstructed after an edit. Approval refreshes indexed sources and binds the reviewed snapshot. Concurrent alternatives on the same field and revision become conflicts. Approval never writes the note. New proposal records retain a copy of the original field. Batch review checks all supplied tokens before saving a single record. Use review --history for batches. Older clients may mark new governance records incomplete. Upgrade before acting. Status backlog counts open proposals, including conflicts, and their rolling seven-day change.
+
+## Governance checks in 0.4.3
+
+    D status --project P [--strict]
+    D doctor --project P --governance [--strict]
+
+Check attention_required and attention_reasons even on exit 0. Integrity covers unreadable notes, damaged governance records and orphan references. Both modes exit 1 for integrity failures, unavailable indexed roots or unhealthy evidence. Strict mode additionally exits 1 for review tasks, conflicts and stale proposal sources. Ordinary pending proposals alone pass. Evidence verification uses metadata only. DOCOS_LOCK_TIMEOUT sets nonnegative seconds per lock attempt (default 60, zero for immediate failure). On timeout, exit 2 identifies the lock. Retry after the current operation finishes.
+
+## Evidence health added in 0.4.2
+
+Use D evidence list --project NAME to see health_issues for each binding and review_status for its note (required, reviewed, not_required). Acknowledgement preserves the binding. The status and governance doctor summaries exit 1 while unhealthy_evidence is positive. evidence_health counts valid bindings and overlapping issue categories (missing, unknown, detached, stale, expired, not_yet_valid, claim_changed). Use unhealthy_evidence for the distinct count. After an interrupted scan, restore access and run D review --project NAME --refresh before relying on cached results.
 
 ## Consistency checks added in 0.4.1
 
@@ -15,7 +44,9 @@ Read summaries from cached observations. Exit 1 indicates findings or incomplete
 Use --project P below or replace it with --path PATH for embedded notes. Adding indexed sources requires an external project. NOTE, A, B and REV come from context results (meta.id and revision). ID is a governance record ID. TOKEN comes from review items.
 
     D evidence add --project P NOTE ROOT:PATH --author WHO --reason WHY
-    D evidence list --project P [--note NOTE] [--refresh]
+    D evidence list --project P [--note NOTE] [--refresh] [--history]
+    D evidence retract --project P ID --author WHO --reason WHY
+    D evidence supersede --project P OLD_ID NEW_ID --author WHO --reason WHY
     D relate --project P A supports B --author WHO --reason WHY
     D relations --project P [--history]
     D impact --project P NOTE
@@ -27,7 +58,7 @@ Use --project P below or replace it with --path PATH for embedded notes. Adding 
     D proposals show --project P ID
     D proposals reject --project P ID --author WHO --reason WHY
 
-Evidence add supports --observed-at, --valid-from and --valid-until (ISO 8601 with offset). Relations are supports, contradicts, constrains, supersedes, depends_on, derived_from, references and responds_to. Only direct dependencies trigger review. Impact reports indirect dependencies separately. Reviews use cached metadata unless explicitly refreshed. Reviewed rechecks indexed sources before recording the decision. A review never edits evidence or formal notes. Retract only applies to independent evidence and relations. Drafts are grouped by note and field, not merged. Conflicts indicate a changed or missing base. Decisions are declarations, not authenticated permissions. Back up .docos/governance with the project.
+Evidence add supports --observed-at, --valid-from and --valid-until (ISO 8601 with offset). Relations are supports, contradicts, constrains, supersedes, depends_on, derived_from, references and responds_to. Only direct dependencies trigger review. Impact reports indirect dependencies separately. Reviews use cached metadata unless explicitly refreshed. Reviewed rechecks indexed sources before recording the decision. A review never edits evidence or formal notes. Version 0.4.3 also accepts embedded evidence IDs. Get current IDs from evidence list. Supersede refreshes authorized indexed roots and requires a healthy active replacement on the same note. Historical decisions are visible with --history. Older clients cannot interpret embedded retirements. Drafts are grouped by note and field, not merged. Conflicts indicate a changed or missing base. Decisions are declarations, not authenticated permissions. Back up .docos/governance with the project.
 
 ## Harness adapters
 

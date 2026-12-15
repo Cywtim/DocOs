@@ -1,0 +1,32 @@
+name: DocOS tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ['3.9', '3.x']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check version and run tests through a fresh installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version
+          export HOME="$(mktemp -d)"
+          export CODEX_HOME="$HOME/.codex" DOCOS_HOME="$HOME/.docos"
+          bash Install-DocOS.command
+          test "$("$HOME/.local/bin/docos" --version)" = "$(cat .docos-release)"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            test "$GITHUB_REF_NAME" = "v$(cat .docos-release)"
+          fi

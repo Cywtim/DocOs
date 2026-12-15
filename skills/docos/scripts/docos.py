@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""DocOS 0.4.1. Local, argument-scoped operations. No background services."""
+"""DocOS 0.4.5. Local, argument-scoped operations. No background services."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -21,7 +22,7 @@ import docos_governance as governance
 import docos_observations as observations
 import sqlite3
 
-VERSION = "0.4.1"
+VERSION = "0.4.5"
 SCHEMA = 1
 KINDS = ("intention", "fact", "judgment", "constraint", "action", "composite")
 FOLDERS = {
@@ -82,9 +83,24 @@ def atomic(p, data, new=False):
 
 @contextmanager
 def lock(folder):
+    try:
+        seconds = float(os.environ.get("DOCOS_LOCK_TIMEOUT", "60"))
+    except ValueError:
+        raise ValueError("invalid DOCOS_LOCK_TIMEOUT") from None
+    require(math.isfinite(seconds) and seconds >= 0, "invalid DOCOS_LOCK_TIMEOUT")
     fd = os.open(plain(folder / "lock"), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "r+") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
+        deadline = time.monotonic() + seconds
+        while True:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(f"lock timeout after {seconds:g}s at {folder / 'lock'}. "
+                                       "Retry later or increase DOCOS_LOCK_TIMEOUT") from None
+                time.sleep(min(remaining, 0.025))
         yield
 
 
@@ -394,6 +410,7 @@ def main():
         scope.add_argument("--project")
         if cmd == "doctor":
             s.add_argument("--governance", action="store_true")
+            s.add_argument("--strict", action="store_true", help="fail on governance attention items")
         if cmd == "context":
             s.add_argument("--cached", action="store_true")
         if cmd != "doctor":
@@ -405,6 +422,8 @@ def main():
     core = sys.modules[__name__]
     if a.command in ("capture", "link", "archive", "restore"):
         require(bool(a.path) != bool(a.project), "provide a path or --project")
+    if a.command == "doctor" and a.strict:
+        require(a.governance, "doctor --strict requires --governance")
     if getattr(a, "governance", False):
         require(not a.workspace, "governance doctor requires a single project")
         a.path = a.path or (None if a.project else ".")
