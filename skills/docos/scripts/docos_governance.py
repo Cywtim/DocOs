@@ -459,6 +459,14 @@ def evidence_catalog(core, docs, data):
     return catalog
 
 
+def retired_evidence(catalog, removed):
+    """Resolve only evidence withdrawals, including edits to embedded sources."""
+    for decision in removed.values():
+        old = catalog.get(decision["record"], decision.get("snapshot"))
+        if old:
+            yield old, decision, "superseded" if "replacement" in decision else "retracted"
+
+
 def retire(core, a, cfg, docs, catalog, removed, save, root):
     old = catalog.get(a.id)
     core.require(old and a.id not in removed,
@@ -661,6 +669,10 @@ def dispatch(core, a, root, cfg, docs, data, folder, damaged, errors):
     if a.command == "context-build":
         status = summary(core, cfg, docs, data, edges, evidence, observation, damaged, errors,
                          catalog, False, states, assessment)
+        history = defaultdict(lambda: dict(retracted=0, superseded=0))
+        for old, _, lifecycle in retired_evidence(catalog, removed):
+            history[old["note"]][lifecycle] += 1
+        assessment["evidence_history"] = dict(history)
         return status, edges, assessment, observation[:2], states
     if a.command == "status":
         return summary(core, cfg, docs, data, edges, evidence, observation, damaged, errors, catalog, a.strict, states, assessment)
@@ -669,10 +681,9 @@ def dispatch(core, a, root, cfg, docs, data, folder, damaged, errors):
         for row in result["evidence"]:
             row.update(lifecycle="active", verification_basis="metadata", content_verified=False)
         if a.history:
-            for decision in sorted(removed.values(), key=lambda item: item["created"]):
-                old = catalog.get(decision["record"], decision.get("snapshot"))
-                if old and (not a.note or a.note == old["note"]):
-                    state = "superseded" if "replacement" in decision else "retracted"
+            history = sorted(retired_evidence(catalog, removed), key=lambda item: item[1]["created"])
+            for old, decision, state in history:
+                if not a.note or a.note == old["note"]:
                     result["evidence"].append(dict(old, lifecycle=state, decision=decision,
                                                    verification_basis="metadata", content_verified=False))
     if a.command == "reviewed":

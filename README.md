@@ -1,6 +1,12 @@
-# DocOS 0.5.0
+# DocOS 0.5.3
 
 DocOS 是本地文档管理工具。可以在原项目内保存笔记，也可以把多个只读目录关联到独立知识库。支持 macOS 和 Linux，运行时只需 Python 3.9+ 标准库。无后台进程、联网调用或全盘索引。
+
+**v0.5.3 区分没有绑定记录和证据已撤回。** 当最后一条依据被撤回时，任务上下文会提示重新核对原判断。
+
+**v0.5.2 优先展示当前任务的直接命中。** 结果放不下反对意见或取代记录时，仍可从项目摘要识别缺失的关系类型。
+
+**v0.5.1 保留超预算命中的入口。** 查看 `deferred` 后，可用同一作用域和笔记 ID 取回正文。通过 `omitted_by` 判断需要增加预算、提高条数上限还是检查来源。
 
 **v0.5.0 新增 `context-build`**。用已有笔记和治理记录恢复任务。保留旧版 `context`，无需迁移、联网或部署模型。
 
@@ -23,6 +29,9 @@ DocOS 是本地文档管理工具。可以在原项目内保存笔记，也可�
 | [v0.4.4](#v044) | **审批与决定历史、差异、批次复查和积压统计** | `docos proposals diff --project Demo ID`、`docos review --project Demo --summary` | 决定仅追加到治理目录 |
 | [v0.4.5](#v045) | **审批有效性、传递依赖、显式替代与归档** | `docos decisions list --project Demo`、`docos status --project Demo --strict` | 查询动态计算，替代与归档仅追加决定 |
 | [v0.5.0](#v050) | **目标、约束、一跳关联、治理提醒与多来源分配** | `docos context-build --project Demo 导出` | 只读已有记录和缓存 |
+| [v0.5.1](#v051) | **超预算入口与遗漏分类** | `docos context-build --project Demo --note-id ID --budget 32000` | 只读已有记录和缓存 |
+| [v0.5.2](#v052) | **跨项目命中优先，提示遗漏的矛盾和取代关系** | `docos context-build --workspace study 导出 --limit 1` | 只读已有记录和缓存 |
+| [v0.5.3](#v053) | **证据绑定状态、撤回及替代历史计数** | `docos context-build --project Demo` | 只读已有记录和缓存 |
 
 **如何选择**　已有目录要求零写入时，直接使用 v0.3 的 `attach` 或 `create`。希望笔记随仓库一起移动时，使用 v0.1 的 `init`。两种方式都能使用 v0.4。无需逐版安装或迁移旧笔记。
 
@@ -31,6 +40,52 @@ DocOS 是本地文档管理工具。可以在原项目内保存笔记，也可�
 在 macOS 双击 `Install-DocOS.command`。它把本地版本复制到空的 `~/Documents/DocOs`，运行测试，通过后为 Codex 和命令行创建链接。目标非空或同名入口冲突时停止，不覆盖其他安装。Skill 位于 `skills/docos`，程序位于 `skills/docos/scripts/docos.py`。安装目录保存程序，个人笔记按项目分别存放。
 
 在新对话中可以说「$docos 为我指定的两个项目建立 2 小时只读工作区，按目标、判断和下一步汇总」。已有项目先初始化并登记别名。仅登记不会扫描仓库。已有内容需要明确选择并摘录，原文不会自动进入查询范围。
+
+<a id="v053"></a>
+## v0.5.3 新增 · 区分未绑定与已撤回
+
+同样是空的 `evidence` 列表，可能有不同原因。查看每条笔记的 `evidence_state`。
+
+| 状态 | 含义 |
+| --- | --- |
+| `unbound` | 当前可见记录中没有证据绑定或撤回历史 |
+| `active` | 至少还有一条绑定。检查 `evidence[].issues` 判断过期、缺失或变化，绑定仍在不代表内容已核实 |
+| `retracted` | 当前没有绑定，历史中至少有一次明确撤回 |
+| `superseded` | 当前没有绑定，只发现被替代的历史记录 |
+
+`evidence_history` 分开统计 `retracted` 和 `superseded`，无历史时返回空对象。历史项不进入当前证据列表。项目的 `retracted_only` 统计本次候选笔记中状态为 `retracted` 的数量，包括因预算或条数限制未展示的候选。非零时上下文标记 `attention_required`，不改变治理命令的退出码、复查队列或原笔记。撤回依据不会自动否定判断。重新绑定后仍保留历史计数。
+
+在已授权的单项目内可用 `docos evidence list --project Demo --note NOTE_ID --history` 核查历史。临时工作区不自动扩大查询范围。
+
+<a id="v052"></a>
+## v0.5.2 新增 · 跨项目选择与反对意见提醒
+
+```bash
+docos context-build --workspace study 导出 --limit 1
+# 从 relation_hints 选择缺失端的 ID，继续使用同一工作区
+docos context-build --workspace study --note-id NOTE_ID --budget 24000
+```
+
+有关键词或笔记 ID 时，先在有直接命中的项目之间轮流选取匹配笔记，再轮流分配其他提醒和关联笔记。无关键词时保留项目概览的原有顺序。文件提示仍按项目和来源轮流分配。
+
+- `projects.<项目>.relation_alerts` 分别统计 `contradicts`（矛盾）和 `supersedes`（取代）。仅统计两端活跃且未撤回的关系，查询时限直接命中的一跳，概览时覆盖项目内的活跃笔记。无相关关系时返回空对象。
+- `total` 是去重后的有向关系数。`omitted` 统计至少一端未返回完整正文的关系数，同一条关系两端都缺失也只计一次。遗漏触发 `attention_required`。完整展示的反对意见仍需独立判断。
+- `relation_hints` 在正文分配后按剩余预算列出缺失关系的项目、类型、起点 `note` 和终点 `target`，最多 `--limit` 条。提示可能少于遗漏数，以项目计数为准。必要时增大预算或条数。取代关系从新记录指向旧记录，不自动归档旧笔记。
+- 历史判断及批准记录仅提供当时的依据。面对新目标，应先核对适用条件与反例，不能据此推断用户当前授权。
+
+<a id="v051"></a>
+## v0.5.1 新增 · 找回超预算的直接命中
+
+```bash
+docos context-build --project Demo 导出
+# 将 NOTE_ID 换成 deferred 中的 id，沿用原来的作用域
+docos context-build --project Demo --note-id NOTE_ID --budget 32000
+```
+
+- `direct_matches` 统计直接命中总数，`direct_omitted` 统计未返回完整正文的直接命中数。只要后者非零，`attention_required` 和 `incomplete` 就会为真。不要把剩余提醒当成完整答案。
+- `deferred` 只列因字节预算跳过的直接命中入口。每条含项目、笔记 ID、标题、正文 UTF-8 字节数 `body_bytes` 和 `reason=budget`。标题过长时先省略标题。入口没有正文，不占完整笔记名额，最多列出 `--limit` 条，也受总预算约束。仅命中超长笔记且连一个最小入口都放不下时，命令退出 2，需增加预算。
+- `--note-id` 与关键词互斥，仍检查当前作用域、活跃状态和治理记录，按当前版本重新构建。需要给 JSON、关系和治理信息预留额外空间。工作区查询保持原工作区范围。
+- 项目级 `omitted_by` 统计笔记，来源级 `roots.<别名>.omitted_by` 统计文件提示。已经尝试但放不下的记入 `budget`，达到条数上限后未处理的记入 `limit`，不可用来源中已知但未展示的记入 `unavailable`。三者不重复计数。若文件总数未知，请检查来源状态，计数为零不能证明没有文件。
 
 <a id="v050"></a>
 ## v0.5.0 新增 · 任务上下文
@@ -44,7 +99,7 @@ docos context-build --workspace study --limit 10
 ```
 
 1. 查看 `projects` 中每个项目的目标与约束遗漏数 `reminders_omitted`、待复查数、证据异常、审批和来源状态。工作区逐项目检查，不合并治理记录。来源目录只提供已缓存的路径线索，不访问其正文。需要更新时另行授权刷新。
-2. 查看 `notes`。关键词查询先保留最佳命中，再优先考虑活跃约束与目标。直接命中可沿未撤回的关系和笔记链接双向展开一跳，关系保留原方向。归档笔记不参与。项目提醒可能与当前任务无关，历史判断和批准均不能代替当前授权。没有关键词命中时仍可能有提醒，检查 `direct_matches`。
+2. 查看 `notes`。v0.5.2 起，关键词查询先分配直接命中，再考虑其他活跃约束与目标。直接命中可沿未撤回的关系和笔记链接双向展开一跳，关系保留原方向。归档笔记不参与。项目提醒可能与当前任务无关，历史判断和批准均不能代替当前授权。没有关键词命中时仍可能有提醒，检查 `direct_matches`。
 3. 检查 `attention_required` 和各项目的 `attention_reasons`，以及笔记上的 `review_required`、`evidence[].issues` 和 `approvals`。需要理由或历史时再查原项目的 review、evidence list、decisions list。审批不代表正式笔记已修改。没有可用证据不代表结论成立。
 4. 项目之间轮流选取笔记和文件提示，各项目内的文件按来源轮流选取。两类结果各最多 `--limit` 条，默认 10。先分配笔记，后分配文件。完整 JSON 行含换行默认最多 12000 个 UTF-8 字节，不是模型 token 数。放不下的条目整体跳过，检查 `incomplete`、`omitted` 和 `related_omitted`，按需缩小范围或加大预算。关联笔记可能单独缺失，不能推断未返回的内容不存在。
 
@@ -222,7 +277,7 @@ docos proposals list --project Demo
 
 ### 升级与备份
 
-1. 运行 `docos --version` 确认输出为 `0.5.0`。软链接直接使用新源码，独立副本需从原始 CLI 执行 `docos adapter update --all`。
+1. 运行 `docos --version` 确认输出为 `0.5.3`。软链接直接使用新源码，独立副本需从原始 CLI 执行 `docos adapter update --all`。
 2. 备份项目的笔记与整个 `.docos/`。本版新增 `.docos/observations/`，为每个绑定和项目笔记分开保存带校验和的 JSON。**这些文件承载历史，不能当作 SQLite 缓存清理。** 若历史丢失，新绑定记录将保守地要求复核。不得用删除历史的方式修复错误。
 3. 旧项目无需批量改写。建议先执行一次 `docos review --project Demo --refresh`，重新取得令牌。旧复查记录保留，旧令牌不会直接替代本版确认。v0.4.0 独立证据沿用完整修订哈希，标签变化也可能触发复查。更旧的内嵌来源没有判断摘要，首次治理刷新只能从当时状态开始跟踪。
 4. 默认仍只读取外部文件名、大小和修改时间。两次观察之间的瞬时变化，以及大小和时间均未改变的替换，可能无法识别。没有新增内容哈希扫描、审批写回或事务恢复。

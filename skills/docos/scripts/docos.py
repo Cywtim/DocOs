@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DocOS 0.5.0. Local, argument-scoped operations. No background services."""
+"""DocOS 0.5.3. Local, argument-scoped operations. No background services."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -23,7 +23,7 @@ import docos_governance as governance
 import docos_observations as observations
 import sqlite3
 
-VERSION = "0.5.0"
+VERSION = "0.5.3"
 SCHEMA = 1
 KINDS = ("intention", "fact", "judgment", "constraint", "action", "composite")
 FOLDERS = {

@@ -1,12 +1,19 @@
-# DocOS 0.5.0 CLI
+# DocOS 0.5.3 CLI
 
 Here `D` means the absolute executable path to scripts/docos.py. Paths are explicit. All commands return JSON. Error exit 2, doctor findings exit 1. No network or background process. Set DOCOS_HOME for a separate local registry, otherwise ~/.docos is used.
 
-## Context in 0.5.0
+## Context in 0.5.3
 
     D context-build --project P keyword --budget 12000 --limit 10
+    D context-build --project P --note-id ID --budget 32000
     D context-build --path ./Example
     D context-build --workspace W
+
+Each note exposes evidence_state (unbound, active, retracted or superseded). evidence_history counts prior withdrawals and replacements separately and is empty without history. Only active bindings appear in evidence. Check their issues separately. A nonzero retracted_only candidate count triggers a context reminder even for omitted notes. It does not change status or create a review.
+
+Direct hits are served round-robin across projects before nonmatches. Inspect projects.*.relation_alerts for contradicts and supersedes. Each original edge counts once. Omitted means at least one endpoint is absent from notes. The summary reserves space for counts. Optional relation_hints retain note-to-target direction within the budget and limit. Recover missing endpoints with --note-id in the original scope. Reassess old decisions under current conditions.
+
+Check direct_omitted for missing direct hits. Budget-skipped hits can appear in deferred, a bounded list of pointers with project, id, optional title, body_bytes and reason. Use --note-id in the same scope instead of a keyword to retrieve the current active note. Allow extra space for metadata. If no direct hit or pointer fits, increase the budget. Project and root omitted_by counts separate budget skips, limit exclusions and known unavailable items. Inspect root state if counts are unknown.
 
 Cache only. Limit applies separately to notes and file hints. Budget counts the complete UTF-8 JSON line including newline. Direct literal hits expand one hop. Active goals and constraints are reminders even without a hit. Check incomplete, projects.*.omitted, reminders_omitted, related_omitted and each root before drawing conclusions. An entire note can be skipped. Inspect attention_required and note-level review and evidence even on exit 0. Exit 1 suppresses notes for impaired projects. Exit 2 includes an insufficient summary budget. Use context for legacy character limits and explicit external refresh.
 
