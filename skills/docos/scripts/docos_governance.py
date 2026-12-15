@@ -334,9 +334,10 @@ def observations_for(core, a, root, cfg, docs, data, edges, evidence):
             refs[ref["alias"]].add(ref["path"])
     reports, files = {}, {}
     persist = getattr(a, "refresh", False) or a.command == "reviewed"
-    if cfg.get("external") and (refs or a.command == "status"):
+    if cfg.get("external") and (refs or a.command in ("status", "context-build")):
         mode = "refresh" if persist else "cached"
-        reports, files = external.sync(core, root, mode, selection=("", 0, refs))
+        selection = (a.query, a.limit, refs) if a.command == "context-build" else ("", 0, refs)
+        reports, files = external.sync(core, root, mode, selection=selection)
     generations = observations.versions(core, root, reports, files, refs, persist)
     keys = {e["note"] for e in evidence}
     for edge in edges:
@@ -626,7 +627,7 @@ def dispatch(core, a, root, cfg, docs, data, folder, damaged, errors):
         return retire(core, a, cfg, docs, catalog, removed, save, root)
     evidence = [v for k, v in catalog.items() if k not in removed]
     observation = observations_for(core, a, root, cfg, docs, data, edges, evidence)
-    if a.command in ("proposals", "status", "decisions"):
+    if a.command in ("proposals", "status", "decisions", "context-build"):
         assessment = assess(core, SimpleNamespace(command="dependencies"), cfg, docs, data,
                             edges, evidence, observation)
         links = ((src, dest, edge["id"]) for edge in edges for src, dest in endpoints(edge))
@@ -657,6 +658,10 @@ def dispatch(core, a, root, cfg, docs, data, folder, damaged, errors):
                               and r["decision"] in page_ids])
     if a.command == "proposals":
         return proposals(core, a, docs, data, save, observation[4], states, (cfg, edges, evidence, observation, deps))
+    if a.command == "context-build":
+        status = summary(core, cfg, docs, data, edges, evidence, observation, damaged, errors,
+                         catalog, False, states, assessment)
+        return status, edges, assessment, observation[:2], states
     if a.command == "status":
         return summary(core, cfg, docs, data, edges, evidence, observation, damaged, errors, catalog, a.strict, states, assessment)
     result = assess(core, a, cfg, docs, data, edges, evidence, observation)

@@ -1,6 +1,14 @@
-# DocOS 0.4.5 CLI
+# DocOS 0.5.0 CLI
 
 Here `D` means the absolute executable path to scripts/docos.py. Paths are explicit. All commands return JSON. Error exit 2, doctor findings exit 1. No network or background process. Set DOCOS_HOME for a separate local registry, otherwise ~/.docos is used.
+
+## Context in 0.5.0
+
+    D context-build --project P keyword --budget 12000 --limit 10
+    D context-build --path ./Example
+    D context-build --workspace W
+
+Cache only. Limit applies separately to notes and file hints. Budget counts the complete UTF-8 JSON line including newline. Direct literal hits expand one hop. Active goals and constraints are reminders even without a hit. Check incomplete, projects.*.omitted, reminders_omitted, related_omitted and each root before drawing conclusions. An entire note can be skipped. Inspect attention_required and note-level review and evidence even on exit 0. Exit 1 suppresses notes for impaired projects. Exit 2 includes an insufficient summary budget. Use context for legacy character limits and explicit external refresh.
 
 ## Decision integrity in 0.4.5
 

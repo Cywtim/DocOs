@@ -147,7 +147,8 @@ def capabilities(dst):
     return dict(read_skill=readable("SKILL.md") and readable("references/operations.md"),
                 read_scripts=readable("scripts/docos.py") and readable("scripts/docos_adapters.py")
                 and readable("scripts/docos_external.py") and readable("scripts/docos_governance.py")
-                and readable("scripts/docos_observations.py") and readable("scripts/docos_decisions.py"),
+                and readable("scripts/docos_observations.py") and readable("scripts/docos_decisions.py")
+                and readable("scripts/docos_context.py"),
                 python3=shutil.which("python3"))
 
 

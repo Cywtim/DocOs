@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DocOS 0.4.5. Local, argument-scoped operations. No background services."""
+"""DocOS 0.5.0. Local, argument-scoped operations. No background services."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -17,12 +17,13 @@ from typing import Protocol
 from uuid import uuid4
 
 sys.dont_write_bytecode = True
+import docos_context as context_builder
 import docos_external as external
 import docos_governance as governance
 import docos_observations as observations
 import sqlite3
 
-VERSION = "0.4.5"
+VERSION = "0.5.0"
 SCHEMA = 1
 KINDS = ("intention", "fact", "judgment", "constraint", "action", "composite")
 FOLDERS = {
@@ -368,6 +369,7 @@ def main():
         docos_adapters.register(subs)
     external.arguments(subs)
     governance.arguments(subs)
+    context_builder.arguments(subs)
     s = subs.add_parser("init")
     s.add_argument("path")
     s.add_argument("--profile", choices=FOLDERS, default="minimal")
@@ -428,6 +430,15 @@ def main():
         require(not a.workspace, "governance doctor requires a single project")
         a.path = a.path or (None if a.project else ".")
         a.command = "status"
+    if a.command == "context-build":
+        if a.path:
+            result = context_builder.build(core, a)
+        else:
+            with lock(plain(HOME)):
+                result = context_builder.build(core, a)
+        # Budget covers the complete UTF-8 JSON line, including its newline.
+        sys.stdout.buffer.write((encode(result) + "\n").encode("utf8"))
+        return int(not result["ok"])
     if a.command in governance.COMMANDS:
         if a.project:
             with lock(plain(HOME)):

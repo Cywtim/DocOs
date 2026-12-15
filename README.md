@@ -1,25 +1,28 @@
-# DocOS 0.4.5
+# DocOS 0.5.0
 
 DocOS 是本地文档管理工具。可以在原项目内保存笔记，也可以把多个只读目录关联到独立知识库。支持 macOS 和 Linux，运行时只需 Python 3.9+ 标准库。无后台进程、联网调用或全盘索引。
 
-**v0.4.5 会检查历史审批是否仍然适用，并在批准前核查上游依赖。** 先用 `docos status --project TDE` 查看积压、来源状态和异常。需要重新访问已授权目录时，运行 `docos review --project TDE --refresh`。提案仍然不会自动写回正式笔记。
+**v0.5.0 新增 `context-build`**。用已有笔记和治理记录恢复任务。保留旧版 `context`，无需迁移、联网或部署模型。
+
+**v0.4.5 会检查历史审批是否仍然适用，并在批准前核查上游依赖。** 先用 `docos status --project Demo` 查看积压、来源状态和异常。需要重新访问已授权目录时，运行 `docos review --project Demo --refresh`。提案仍然不会自动写回正式笔记。
 
 ## 按版本查新增用法
 
-下表以代码项目 TDE 为例。表中命令表示各版本首次提供的能力。新版本继续支持前面各行的用法。
+下表以代码项目 Demo 为例。表中命令表示各版本首次提供的能力。新版本继续支持前面各行的用法。
 
 | 版本 | 这一版新增了什么 | 常用入口 | 主要写入位置 |
 | --- | --- | --- | --- |
 | [v0.1](#v01) | **内嵌项目**、笔记、搜索、临时工作区和恢复 | `docos init ./Lab --profile research` | 项目里的 `.docos/` 与 `DocOSNotes/` |
 | [v0.2](#v02) | **多框架适配**，管理 Codex、DSH、Qoder 等入口 | `docos adapter doctor` | 检查不改入口，安装和更新写入框架目录 |
-| [v0.3](#v03) | **外部项目和多目录联合索引**，来源目录保持只读 | `docos attach ./Lab --name TDE` | 注册表和独立 Vault |
-| [v0.3.1](#v031) | **超时、异常空目录保护、损坏索引恢复** | `DOCOS_SCAN_TIMEOUT=180 docos refresh TDE` | 独立索引，损坏时保留原副本 |
-| [v0.4.0](#v04) | **证据、关系、影响分析、复查与分组提案** | `docos review --project TDE`、`docos proposals list --project TDE` | 查询默认读缓存，治理记录单独保存 |
-| [v0.4.1](#v041) | **逐条变化序号、离线记忆、异常隔离、治理自检** | `docos status --project TDE`、`docos doctor --project TDE --governance` | 查询读缓存，正式刷新将观测记录写入管理区 |
-| [v0.4.2](#v042) | **证据健康分类与复查状态分离** | `docos evidence list --project TDE`、`docos status --project TDE` | 默认读取缓存 |
-| [v0.4.3](#v043) | **撤回与替代、严格检查、锁等待超时** | `docos status --project TDE --strict`、`docos evidence list --project TDE --history` | 检查默认读缓存，替代时刷新并追加治理记录 |
-| [v0.4.4](#v044) | **审批与决定历史、差异、批次复查和积压统计** | `docos proposals diff --project TDE ID`、`docos review --project TDE --summary` | 决定仅追加到治理目录 |
-| [v0.4.5](#v045) | **审批有效性、传递依赖、显式替代与归档** | `docos decisions list --project TDE`、`docos status --project TDE --strict` | 查询动态计算，替代与归档仅追加决定 |
+| [v0.3](#v03) | **外部项目和多目录联合索引**，来源目录保持只读 | `docos attach ./Lab --name Demo` | 注册表和独立 Vault |
+| [v0.3.1](#v031) | **超时、异常空目录保护、损坏索引恢复** | `DOCOS_SCAN_TIMEOUT=180 docos refresh Demo` | 独立索引，损坏时保留原副本 |
+| [v0.4.0](#v04) | **证据、关系、影响分析、复查与分组提案** | `docos review --project Demo`、`docos proposals list --project Demo` | 查询默认读缓存，治理记录单独保存 |
+| [v0.4.1](#v041) | **逐条变化序号、离线记忆、异常隔离、治理自检** | `docos status --project Demo`、`docos doctor --project Demo --governance` | 查询读缓存，正式刷新将观测记录写入管理区 |
+| [v0.4.2](#v042) | **证据健康分类与复查状态分离** | `docos evidence list --project Demo`、`docos status --project Demo` | 默认读取缓存 |
+| [v0.4.3](#v043) | **撤回与替代、严格检查、锁等待超时** | `docos status --project Demo --strict`、`docos evidence list --project Demo --history` | 检查默认读缓存，替代时刷新并追加治理记录 |
+| [v0.4.4](#v044) | **审批与决定历史、差异、批次复查和积压统计** | `docos proposals diff --project Demo ID`、`docos review --project Demo --summary` | 决定仅追加到治理目录 |
+| [v0.4.5](#v045) | **审批有效性、传递依赖、显式替代与归档** | `docos decisions list --project Demo`、`docos status --project Demo --strict` | 查询动态计算，替代与归档仅追加决定 |
+| [v0.5.0](#v050) | **目标、约束、一跳关联、治理提醒与多来源分配** | `docos context-build --project Demo 导出` | 只读已有记录和缓存 |
 
 **如何选择**　已有目录要求零写入时，直接使用 v0.3 的 `attach` 或 `create`。希望笔记随仓库一起移动时，使用 v0.1 的 `init`。两种方式都能使用 v0.4。无需逐版安装或迁移旧笔记。
 
@@ -29,16 +32,34 @@ DocOS 是本地文档管理工具。可以在原项目内保存笔记，也可�
 
 在新对话中可以说「$docos 为我指定的两个项目建立 2 小时只读工作区，按目标、判断和下一步汇总」。已有项目先初始化并登记别名。仅登记不会扫描仓库。已有内容需要明确选择并摘录，原文不会自动进入查询范围。
 
+<a id="v050"></a>
+## v0.5.0 新增 · 任务上下文
+
+在已有项目上选择一个作用域。省略关键词时恢复项目概况，指定关键词时对标题和正文做字面匹配。旧版 `context` 的刷新方式、字符预算和输出字段保持不变。
+
+```bash
+docos context-build --project Demo 导出
+docos context-build --path ./Lab --budget 12000
+docos context-build --workspace study --limit 10
+```
+
+1. 查看 `projects` 中每个项目的目标与约束遗漏数 `reminders_omitted`、待复查数、证据异常、审批和来源状态。工作区逐项目检查，不合并治理记录。来源目录只提供已缓存的路径线索，不访问其正文。需要更新时另行授权刷新。
+2. 查看 `notes`。关键词查询先保留最佳命中，再优先考虑活跃约束与目标。直接命中可沿未撤回的关系和笔记链接双向展开一跳，关系保留原方向。归档笔记不参与。项目提醒可能与当前任务无关，历史判断和批准均不能代替当前授权。没有关键词命中时仍可能有提醒，检查 `direct_matches`。
+3. 检查 `attention_required` 和各项目的 `attention_reasons`，以及笔记上的 `review_required`、`evidence[].issues` 和 `approvals`。需要理由或历史时再查原项目的 review、evidence list、decisions list。审批不代表正式笔记已修改。没有可用证据不代表结论成立。
+4. 项目之间轮流选取笔记和文件提示，各项目内的文件按来源轮流选取。两类结果各最多 `--limit` 条，默认 10。先分配笔记，后分配文件。完整 JSON 行含换行默认最多 12000 个 UTF-8 字节，不是模型 token 数。放不下的条目整体跳过，检查 `incomplete`、`omitted` 和 `related_omitted`，按需缩小范围或加大预算。关联笔记可能单独缺失，不能推断未返回的内容不存在。
+
+退出码 0 表示各项目记录完整，仍可能有待办或结果未展开。记录损坏或孤立时退出 1，保留摘要并隐藏受影响项目的笔记。作用域无效或预算连摘要都放不下时退出 2。运行时不生成摘要正文，不自动修改笔记，不使用向量库或模型。
+
 <a id="v045"></a>
 ## v0.4.5 新增 · 审批有效性与依赖检查
 
 `approved` 只表示曾经批准。先查 `lifecycle`，再看 `validity`。只有 `active` 且 `current` 才表示现有检查没有发现审批依据变化。所有批准仍为 `applied=false`。验证等级为 metadata，外部文件不读正文，未计算内容哈希。
 
 ```bash
-docos review --project TDE --refresh
-docos decisions list --project TDE
-docos proposals show --project TDE PROPOSAL_ID
-docos status --project TDE --strict
+docos review --project Demo --refresh
+docos decisions list --project Demo
+docos proposals show --project Demo PROPOSAL_ID
+docos status --project Demo --strict
 ```
 
 第一行刷新已授权的索引，后续查询使用缓存。决定列表中的 `decisions` 保留原记录，`assessment` 按决定 ID 给出当前评估。提案详情直接显示生命周期、有效性、原因和复查标记。
@@ -58,11 +79,11 @@ docos status --project TDE --strict
 先按当前修订创建一份新提案。OLD_DECISION_ID 来自 decisions list，NEW_PROPOSAL_ID 来自 propose。即使正文没有变化，也能显式替代同一笔记、同一字段的旧审批。先执行第一条，核实差异、依据和影响后再决定是否执行第二条。
 
 ```bash
-docos proposals diff --project TDE NEW_PROPOSAL_ID --supersede OLD_DECISION_ID --refresh
-docos proposals approve --project TDE NEW_PROPOSAL_ID --supersede OLD_DECISION_ID --token TOKEN --author WHO --reason "已按新依据重审"
+docos proposals diff --project Demo NEW_PROPOSAL_ID --supersede OLD_DECISION_ID --refresh
+docos proposals approve --project Demo NEW_PROPOSAL_ID --supersede OLD_DECISION_ID --token TOKEN --author WHO --reason "已按新依据重审"
 ```
 
-两次必须指定相同的旧决定 ID。新决定以一条记录同时表达批准和替代。若其他人已先替代或归档，重新查询历史，不能复用旧令牌。若无需新版本，可明确归档原决定，例如 `docos decisions archive --project TDE OLD_DECISION_ID --author WHO --reason "该研究阶段已结束"`。归档保留原文和决定，不等于确认旧判断正确。已决定的原提案仍不能重复批准。
+两次必须指定相同的旧决定 ID。新决定以一条记录同时表达批准和替代。若其他人已先替代或归档，重新查询历史，不能复用旧令牌。若无需新版本，可明确归档原决定，例如 `docos decisions archive --project Demo OLD_DECISION_ID --author WHO --reason "该阶段已结束"`。归档保留原文和决定，不等于确认旧判断正确。已决定的原提案仍不能重复批准。
 
 ### 依赖与并发边界
 
@@ -103,7 +124,7 @@ docos proposals approve --project TDE NEW_PROPOSAL_ID --supersede OLD_DECISION_I
 )
 ```
 
-最后一次搜索仍返回“结果待复核”。外部项目可将作用域换成 `--project TDE`。
+最后一次搜索仍返回“结果待复核”。外部项目可将作用域换成 `--project Demo`。
 
 | 命令 | 用法与限制 |
 | --- | --- |
@@ -122,13 +143,13 @@ docos proposals approve --project TDE NEW_PROPOSAL_ID --supersede OLD_DECISION_I
 ## v0.4.3 新增 · 严格检查和证据生命周期
 
 ```bash
-docos status --project TDE
-docos status --project TDE --strict
-docos doctor --project TDE --governance --strict
-DOCOS_LOCK_TIMEOUT=5 docos status --project TDE
+docos status --project Demo
+docos status --project Demo --strict
+docos doctor --project Demo --governance --strict
+DOCOS_LOCK_TIMEOUT=5 docos status --project Demo
 ```
 
-默认模式兼容 v0.4.2。两种模式均读缓存。要获取最新来源状态，先对已授权目录执行 `docos review --project TDE --refresh`。普通 `doctor` 仅检查笔记，不支持单独使用 `--strict`。
+默认模式兼容 v0.4.2。两种模式均读缓存。要获取最新来源状态，先对已授权目录执行 `docos review --project Demo --refresh`。普通 `doctor` 仅检查笔记，不支持单独使用 `--strict`。
 
 | 情形 | 默认退出码 | 严格退出码 |
 | --- | --- | --- |
@@ -147,14 +168,14 @@ DOCOS_LOCK_TIMEOUT=5 docos status --project TDE
 `capture --source` 写入的内嵌证据和 `evidence add` 新增的独立证据都可以撤回或替代。先用当前代码列出证据，核实笔记、来源和版本，再使用返回的完整 ID。以下示例中的 NOTE、OLD_ID、NEW_ID 和 WHO 需替换为实际值。
 
 ```bash
-docos evidence list --project TDE --note NOTE --refresh
-docos evidence add --project TDE NOTE main:results.csv --author WHO --reason "已核对新实验结果"
-docos evidence supersede --project TDE OLD_ID NEW_ID --author WHO --reason "本轮结果替代旧版"
-docos evidence list --project TDE --note NOTE --history
-docos status --project TDE
+docos evidence list --project Demo --note NOTE --refresh
+docos evidence add --project Demo NOTE main:results.csv --author WHO --reason "已核对新实验结果"
+docos evidence supersede --project Demo OLD_ID NEW_ID --author WHO --reason "本轮结果替代旧版"
+docos evidence list --project Demo --note NOTE --history
+docos status --project Demo
 ```
 
-- 如果没有替代证据，且确认需要撤回，单独使用 `docos evidence retract --project TDE OLD_ID --author WHO --reason "撤回理由"`。同一条旧证据只能处理一次。撤回全部证据后，健康统计为零条，不代表判断已获得支持。
+- 如果没有替代证据，且确认需要撤回，单独使用 `docos evidence retract --project Demo OLD_ID --author WHO --reason "撤回理由"`。同一条旧证据只能处理一次。撤回全部证据后，健康统计为零条，不代表判断已获得支持。
 - 替代要求两个 ID 不同、仍有效参与治理且属于同一笔记。提交时刷新已授权的已索引目录，检查新证据的元数据、判断和有效期。来源不可用、过期或版本变化时，先修复来源并重新核实。新增和替代是两次操作，替代失败时两条记录都保留。
 - 默认仅列出 active。加 `--history` 可查看 retracted 和 superseded，`decision` 保存操作人、时间和理由，`decision.replacement` 指向替代证据。历史项退出复查和健康统计。笔记与源文件保持原样，搜索和上下文中的原始来源元数据仍会显示。历史不包含源文件正文。
 - 内嵌 ID 改为按笔记和来源快照生成。请重新获取 ID，涉及内嵌证据的旧复查令牌可能需要重新确认。旧版客户端不能识别内嵌撤回，可能继续提示旧异常或孤立记录。使用这些操作前请统一治理客户端，备份笔记与整个管理区。
@@ -162,12 +183,12 @@ docos status --project TDE
 <a id="v042"></a>
 ## v0.4.2 新增 · 证据完整性
 
-以已登记的 TDE 项目为例。先刷新获授权的索引，再查看逐条证据和汇总。只想读取缓存时跳过第一行。
+以已登记的 Demo 项目为例。先刷新获授权的索引，再查看逐条证据和汇总。只想读取缓存时跳过第一行。
 
 ```bash
-docos review --project TDE --refresh
-docos evidence list --project TDE
-docos status --project TDE
+docos review --project Demo --refresh
+docos evidence list --project Demo
+docos status --project Demo
 ```
 
 - `health_issues` 列出每条证据的问题。`review_status` 表示所属笔记当前需要复查（required）、当前问题已确认（reviewed）或无需复查（not_required）。同一笔记的其他证据或上游关系也可能触发复查。
@@ -181,15 +202,15 @@ docos status --project TDE
 
 ### 日常检查
 
-下面以已注册项目 TDE 为例。内嵌项目可把 `--project TDE` 换成 `--path ./Lab`。治理检查不接受临时工作区。
+下面以已注册项目 Demo 为例。内嵌项目可把 `--project Demo` 换成 `--path ./Lab`。治理检查不接受临时工作区。
 
 ```bash
 docos --version
-docos status --project TDE
-docos doctor --project TDE --governance
-docos review --project TDE --refresh
-docos evidence list --project TDE
-docos proposals list --project TDE
+docos status --project Demo
+docos doctor --project Demo --governance
+docos review --project Demo --refresh
+docos evidence list --project Demo
+docos proposals list --project Demo
 ```
 
 - **status 与 doctor --governance** 读取相同的治理摘要。普通 doctor 继续只校验笔记。摘要显示文档、证据、关系、提案、待复查条目、孤立记录、损坏记录和不可用来源。查看 `roots` 中的 last_attempt 与 last_success，区分最近一次尝试和上次成功快照。
@@ -201,9 +222,9 @@ docos proposals list --project TDE
 
 ### 升级与备份
 
-1. 运行 `docos --version` 确认输出为 `0.4.5`。软链接直接使用新源码，独立副本需从原始 CLI 执行 `docos adapter update --all`。
+1. 运行 `docos --version` 确认输出为 `0.5.0`。软链接直接使用新源码，独立副本需从原始 CLI 执行 `docos adapter update --all`。
 2. 备份项目的笔记与整个 `.docos/`。本版新增 `.docos/observations/`，为每个绑定和项目笔记分开保存带校验和的 JSON。**这些文件承载历史，不能当作 SQLite 缓存清理。** 若历史丢失，新绑定记录将保守地要求复核。不得用删除历史的方式修复错误。
-3. 旧项目无需批量改写。建议先执行一次 `docos review --project TDE --refresh`，重新取得令牌。旧复查记录保留，旧令牌不会直接替代本版确认。v0.4.0 独立证据沿用完整修订哈希，标签变化也可能触发复查。更旧的内嵌来源没有判断摘要，首次治理刷新只能从当时状态开始跟踪。
+3. 旧项目无需批量改写。建议先执行一次 `docos review --project Demo --refresh`，重新取得令牌。旧复查记录保留，旧令牌不会直接替代本版确认。v0.4.0 独立证据沿用完整修订哈希，标签变化也可能触发复查。更旧的内嵌来源没有判断摘要，首次治理刷新只能从当时状态开始跟踪。
 4. 默认仍只读取外部文件名、大小和修改时间。两次观察之间的瞬时变化，以及大小和时间均未改变的替换，可能无法识别。没有新增内容哈希扫描、审批写回或事务恢复。
 
 性能复测可运行 `python3 tests/benchmark_governance.py --count 10000`。脚本在临时项目中用真实 CLI 提案作模板生成校验有效的记录，测量本地读取耗时，完成后清理。
@@ -261,7 +282,7 @@ docos proposals list --project TDE
 
 ### 命令速查
 
-下表省略了必需的作用域。外部项目使用 `--project TDE`。内嵌项目使用 `--path ./Lab`，已注册时也可用项目别名。治理命令不接受临时 Workspace。ID 和 revision 可从 `docos context --project TDE` 的 `results[].meta.id` 与 `results[].revision` 取得。
+下表省略了必需的作用域。外部项目使用 `--project Demo`。内嵌项目使用 `--path ./Lab`，已注册时也可用项目别名。治理命令不接受临时 Workspace。ID 和 revision 可从 `docos context --project Demo` 的 `results[].meta.id` 与 `results[].revision` 取得。
 
 | 命令 | 使用场景 | 行为 |
 | --- | --- | --- |
@@ -288,8 +309,8 @@ docos proposals list --project TDE
 <a id="v031"></a>
 ## v0.3.1 新增 · 故障恢复
 
-- 每个来源由独立的只读扫描进程处理，默认 60 秒超时。远程或超大目录可用 `DOCOS_SCAN_TIMEOUT=180 docos refresh TDE` 调整。超时或遍历期间目录结构变化时，保留旧快照并报告 unavailable。超时范围仅覆盖索引扫描，首次绑定、系统挂载和本地存储操作仍取决于文件系统。
-- 已有索引的目录突然变空时，检查挂载状态和排除规则。确认文件确实已全部移除后，运行 `docos index TDE --root model` 接受空结果。此保护无法识别所有远程文件系统的部分缺失。
+- 每个来源由独立的只读扫描进程处理，默认 60 秒超时。远程或超大目录可用 `DOCOS_SCAN_TIMEOUT=180 docos refresh Demo` 调整。超时或遍历期间目录结构变化时，保留旧快照并报告 unavailable。超时范围仅覆盖索引扫描，首次绑定、系统挂载和本地存储操作仍取决于文件系统。
+- 已有索引的目录突然变空时，检查挂载状态和排除规则。确认文件确实已全部移除后，运行 `docos index Demo --root source` 接受空结果。此保护无法识别所有远程文件系统的部分缺失。
 - 遇到可识别的 SQLite 格式损坏时，缓存查询报告受影响的来源。刷新在完整扫描成功后重建对应索引，原文件保留在同目录的 `.damaged-*` 文件中。来源离线、数据库被占用或存在事务旁文件时，不强制替换。重建报告中的 added 表示重建的条目，不等于新发现的文件。
 - 同一 DOCOS_HOME 下的 CLI 操作仍使用文件锁协调。慢来源会让并发请求等待。锁只协调本地 DocOS 进程，不协调其他编辑器或多机写入。
 - 运行 `python3 tests/benchmark_index.py` 可在临时目录创建十万个空文件进行基准测试，结束后自动清理。
@@ -301,17 +322,17 @@ docos proposals list --project TDE
 
 ### 联合管理已有目录
 
-以下示例把代码和论文放在同一个逻辑项目中。将路径替换为实际目录。没有安装命令行入口时，可用仓库内的 `skills/docos/scripts/docos.py` 代替 `docos`。
+以下示例把代码和文档放在同一个逻辑项目中。将路径替换为实际目录。没有安装命令行入口时，可用仓库内的 `skills/docos/scripts/docos.py` 代替 `docos`。
 
 ```bash
-docos create TDE --virtual
-docos root add TDE ~/Documents/LLM/Classification --as model --exclude '*.pt'
-docos root add TDE ~/Documents/Papers/TDE --as paper --max-depth 2
-docos root list TDE
-docos scan TDE --dry-run
-docos index TDE --level 1
-docos context --project TDE
-docos search README --project TDE
+docos create Demo --virtual
+docos root add Demo ./Example/Source --as source --exclude '*.tmp'
+docos root add Demo ./Example/Docs --as docs --max-depth 2
+docos root list Demo
+docos scan Demo --dry-run
+docos index Demo --level 1
+docos context --project Demo
+docos search README --project Demo
 ```
 
 单一来源也可直接用 `docos attach /absolute/path --name P` 创建项目，默认别名为 `main`。随后执行 `docos index P`。外部项目自动注册，资料保存在 `$DOCOS_HOME/vaults/<项目ID>`，默认位于 `~/.docos/vaults/`。请备份整个 DOCOS_HOME，尤其是注册表、映射与人工笔记。禁止将来源与 DOCOS_HOME 相互嵌套。同一项目内不接受重叠的来源。不同项目可共享目录，授权和索引各自独立。
@@ -320,15 +341,15 @@ docos search README --project TDE
 
 | 命令 | 作用 |
 | --- | --- |
-| `scan TDE --dry-run` | 预览元数据差异，不保存索引或授予持续扫描权限 |
-| `index TDE --root model` | 为指定目录建立基线并允许后续刷新，省略根别名则覆盖所有已绑定目录 |
-| `diff TDE` | 查看已索引目录的变化，不提交变化 |
-| `refresh TDE` | 逐个刷新已索引目录，返回新增、修改、缺失文件 |
-| `context --project TDE` | 先刷新已授权的来源，再返回笔记、文件列表和各来源状态 |
-| `context --project TDE --cached` | 只查看已有快照。search 和临时工作区查询也只用缓存 |
-| `root rebind TDE model /new/path` | 重新定位。设备号或 inode 改变时分配新绑定 ID，需再次 index |
-| `root remove TDE model` | 解除单个绑定，保留历史笔记与本地快照 |
-| `detach TDE` | 解除所有绑定，保留注册项目，旧文件退出查询范围 |
+| `scan Demo --dry-run` | 预览元数据差异，不保存索引或授予持续扫描权限 |
+| `index Demo --root source` | 为指定目录建立基线并允许后续刷新，省略根别名则覆盖所有已绑定目录 |
+| `diff Demo` | 查看已索引目录的变化，不提交变化 |
+| `refresh Demo` | 逐个刷新已索引目录，返回新增、修改、缺失文件 |
+| `context --project Demo` | 先刷新已授权的来源，再返回笔记、文件列表和各来源状态 |
+| `context --project Demo --cached` | 只查看已有快照。search 和临时工作区查询也只用缓存 |
+| `root rebind Demo source /new/path` | 重新定位。设备号或 inode 改变时分配新绑定 ID，需再次 index |
+| `root remove Demo source` | 解除单个绑定，保留历史笔记与本地快照 |
+| `detach Demo` | 解除所有绑定，保留注册项目，旧文件退出查询范围 |
 
 索引只保存相对路径、文件大小和纳秒修改时间。每次刷新会遍历授权范围，按差异更新 SQLite 文件行。不会读取源文件正文、计算内容哈希或调用模型。同大小且修改时间相同的变化可能无法发现。文件改名按缺失和新增处理。查询的 `results` 和 `files` 分别受 `--limit` 限制，正文预算只适用于笔记。大目录建议先限制深度和排除范围，远程文件系统可能导致扫描等待。
 
@@ -336,11 +357,11 @@ docos search README --project TDE
 
 ### 来源与判断
 
-假设 model 下有已索引的 README.md，可记录一条带来源的判断。
+假设 source 下有已索引的 README.md，可记录一条带来源的判断。
 
 ```bash
-docos capture --project TDE judgment "模型选择" "保留基线以便对照" --source model:README.md
-docos context --project TDE
+docos capture --project Demo judgment "方案选择" "保留基线以便对照" --source source:README.md
+docos context --project Demo
 ```
 
 可重复指定 `--source`。引用保存快照中的绑定 ID、相对路径、元数据和观察时间。查询时按引用顺序显示 `source_status`。元数据匹配为 current，已变化为 stale，完整扫描后找不到为 missing，已移除绑定为 detached。cached 仅代表缓存匹配。离线或无法确认时标为 unknown。刷新不改写历史笔记。删除可重建的索引后，下次刷新会重新建立基线。
@@ -402,7 +423,7 @@ docos adapter uninstall qoder
   "$D" init "$demo/B"
   "$D" register A "$demo/A"
   "$D" register B "$demo/B"
-  "$D" capture "$demo/A" intention "学习目标" "本周完成微分几何习题"
+  "$D" capture "$demo/A" intention "学习目标" "本周完成示例练习"
   "$D" capture "$demo/B" action "下一步" "整理习题解答"
   "$D" workspace create study A B --hours 2
   "$D" context --workspace study
