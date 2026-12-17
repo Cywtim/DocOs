@@ -7,8 +7,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        python: ['3.9', '3.x']
+        include:
+          # setup-python has 3.9 x64 builds for Ubuntu 24.04, but not 26.04.
+          - os: ubuntu-24.04
+            python: '3.9'
+          - os: ubuntu-latest
+            python: '3.x'
+          - os: macos-latest
+            python: '3.9'
+          - os: macos-latest
+            python: '3.x'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
